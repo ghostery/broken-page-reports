@@ -2648,6 +2648,16 @@ leaguesecretary.com##.layout-ad-rail
 ! Cosmetic annoyance:
 sqltutorial.org##.entry-content > div:nth-of-type(2) > a
 
+! Found: the AdUnblock worker moved again, from increase-rev.cv1-ecf / cv3-ecf to maple-grid.quiet-amber-cdn-63.workers.dev.
+! The page head hard-codes <script src=".../wjbxi.js" data-code=...>; the worker then relays GPT, Prebid and the ad
+! iframes through ?<encoded> URLs. Both increase-rev rules and uBO's static-cloudflare block miss the new host.
+! Why: the worker host is renamed each time, workers.dev stays. Only AdUnblock workers load on the site, so block
+! all of workers.dev, scoped to it. Stacks on the increase-rev rules. Third host seen. Live: 26.11.2026.
+! >>> url=https://maple-grid.quiet-amber-cdn-63.workers.dev/wjbxi.js
+! ... source=https://www.sqltutorial.org/what-is-sql/
+! ... type=script
+||workers.dev^$domain=sqltutorial.org
+
 ! https://github.com/ghostery/broken-page-reports/issues/2652
 onemileatatime.com##div:has(> .gpt-ad-ingrid)
 onemileatatime.com##.gpt-ad-incontent
@@ -2965,6 +2975,17 @@ cbsaustin.com##+js(rpnt, script, '/admiral-initializer\\",\\"children\\":\\"[^"]
 ! Regex on the path, not the host. Live: Chrome 155, US, 16.10.2026 (with the cutletyet rule).
 fandom.com##+js(trusted-prevent-fetch, /\/script\/[^/]+\.fandom\.com\.js/, window.adshield=window.adshield||{};window.adshield.loaded=true;window.adshield.isAdBlockerDetected=false;postMessage("r_"+document.currentScript.getAttribute("recovery")\,"*"))
 
+! Found: AdShield moved off cutletyet.com. The page head now carries <script nowprocket data-sdk="wp-ls/di-…"
+! src="https://yak.tornadorainbow.me/pos/wob/kup/…js"> (302 to stg.yak…); it relays GPT, Prebid and a renamed
+! OneTrust notice through *.stg.yak.tornadorainbow.me/blog/ (gvtfammntv* ids). No /script/<site>.js fetch any more,
+! so the fixes.txt cutletyet block and trusted-prevent-fetch both miss.
+! Why: block the bootstrap by shape, not by host. Same regex as dictionary.cambridge.org (port of uBO's
+! ://*/*/*/*.js| rule, which lists fandom.com; filters-general, not loaded by Ghostery). Live: Chrome 158, PL, 26.11.2026.
+! >>> url=https://yak.tornadorainbow.me/pos/wob/kup/eqp-Q88-316e5d20.js
+! ... source=https://suits.fandom.com/wiki/David_Fox
+! ... type=script
+/^https:\/\/[a-z][a-z][a-z]+\.[a-z][a-z][a-z][a-z][a-z][a-z][a-z]+\.[a-z][a-z][a-z]?[a-z]?\/[a-z]+\/[a-z]+\/[a-z]+\/[-_a-zA-Z0-9]+\.js$/$script,3p,match-case,domain=fandom.com
+
 ! https://github.com/ghostery/broken-page-reports/issues/1900
 ! itv.com
 ! Found: ITV's player gets its ad pod over a WebSocket (wss://vast.prd.mp.itv.com/s/v1/t). The stock rules only cover the HTTP route (xml-prune on /tserver) and answer the ad videos with a 0.1 s stub. The player counts each stubbed ad as failed and shows "Ad blocker detected" at the first break.
@@ -3259,3 +3280,47 @@ itv.com##+js(json-prune-xhr-response, Playlist.ContentBreaks.[-].Actions, , prop
 ! ... source=https://oii.la/
 ! ... type=stylesheet
 @@||clk.sh/blog/alias/assets/$domain=oii.la|clksz.com
+
+! https://github.com/ghostery/broken-page-reports/issues/2765
+! cbs6albany.com
+! Found: Admiral anti-adblock bootstrap, inline in the Next.js payload (admiral-initializer). Its loader host
+! (yetiminis.com) is blocked by the stock lists, and Admiral still shows its "disable your ad blocker" wall.
+! Why: the bootstrap is inline, so no request to block: empty it so Admiral never starts. Same rule as
+! cbsaustin.com (fixes.txt) and uBO's 13wham.com, komonews.com, wlos.com, wpgh53.com. Live: Chrome 158, PL, 26.11.2026.
+cbs6albany.com##+js(rpnt, script, '/admiral-initializer\\",\\"children\\":\\"[^"]+\\"/', 'admiral-initializer\",\"children\":\"\"')
+
+! https://github.com/ghostery/broken-page-reports/issues/2766
+! www.nbcsports.com
+! Found: Admiral anti-adblock, inline bootstrap in the page head (script.optanon-category-4, __apEarly). It loads
+! fastertrain.com (fallback succeedscene.com), which shows the ModalEngage wall and relays GPT through ivoryandcrow.com.
+! __apNoHold is now URI-encoded in the script, so the cwtv.com rmnt anchor would miss it.
+! Why: the bootstrap carries its own "Disable Your Adblocker" failsafe wall, shown when every loader fails, so a
+! host block falls back to it. Remove the script. Port of uBO's Admiral rmnt (filters-general, lists nbcsports.com,
+! not loaded by Ghostery), cut to its _aQS0 storage-key branch, as a plain string (no regex rmnt in fixes.txt).
+! Live: Chrome 158, US, 26.11.2026.
+nbcsports.com##+js(rmnt, script, _aQS0)
+
+! https://github.com/ghostery/broken-page-reports/issues/2673
+! www.nikkansports.com
+! Found: AdShield (html-load family). An inline "Ad-Shield script" (nowprocket, obfuscated) in the page head loads
+! html-load.com/vendor.js (fallback stg.html-load.com), which relays GPT, Prebid, cxense and Funding Choices
+! through *.stg.html-load.com/session/ and renames the ad slots (harzsgqwhv* ids), so the stock slot hides miss.
+! Why: block the loader host. The rmnt empties the inline bootstrap only after it has run, so it still fails over
+! (fb.html-load.com, then a new relay, stg.gown.balanceddesert.com). trusted-replace-argument blanks the failover
+! handler texts as they are set. Port of uBO filters-general (all three list nikkansports.com; not loaded by
+! Ghostery). Live: Chrome 158, US, 26.11.2026.
+nikkansports.com##+js(rmnt, script, '/:\[?window,/')
+nikkansports.com##+js(trusted-replace-argument, Element.prototype.setAttribute, 1, , condition, '/error-report|new Promise|;await new|:\[?window|&&window,|void 0\]|location\.href|void 0\|\|window|,window,|void 0,window|,window\]|\)\.join\(String\.fromCharCode|adShieldError/')
+! >>> url=https://html-load.com/vendor.js
+! ... source=https://www.nikkansports.com/baseball/news/202608250001032.html
+! ... type=script
+||html-load.com^$script,xhr,domain=nikkansports.com
+! Residue once the relay is gone: GPT (dfp.js) stays blocked, so the site's named ad wrappers stand empty.
+! Cosmetic only, on named containers; the ad requests are already blocked. Live: Chrome 158, US, 26.11.2026.
+nikkansports.com##aside[id^="adRectangle"]
+nikkansports.com##aside[id^="adGoogle"]
+nikkansports.com##aside[id^="adDfp"]
+nikkansports.com##aside[id^="sideAd"]
+nikkansports.com###headerAdBnr2022
+nikkansports.com###adPubGam
+nikkansports.com###gStickyAd
