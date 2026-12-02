@@ -3324,3 +3324,36 @@ nikkansports.com##aside[id^="sideAd"]
 nikkansports.com###headerAdBnr2022
 nikkansports.com###adPubGam
 nikkansports.com###gStickyAd
+
+! https://github.com/ghostery/broken-page-reports/issues/1764
+! www.france.tv
+! Found: before playback the player fetches a dummy FreeWheel ad call (caid=ABC123) and shows the adblock wall
+! unless it answers 200/204. fixes.txt redirects fwmrm.net to noopjs; Firefox serves it as a data: URL, which a
+! cross-origin fetch rejects (CORS request not http), so the probe fails and the wall shows.
+! Why: a block or redirect is what the probe detects. Answer the fetch in the page with an empty 200, no request
+! leaves; AdManager.js and ad calls stay redirected. Same as AdGuard French antiadblock. Live: Firefox, FR, 02.12.2026.
+france.tv##+js(no-fetch-if, fwmrm.net/ad/g/1)
+
+! https://github.com/ghostery/broken-page-reports/issues/2768
+! www.foxnews.com
+! Found: Admiral anti-adblock. The first inline script in the page head loads the loader (coachingalerts.com),
+! which probes a second host (tenfashions.com, blocked) and shows the ModalEngage wall. The same script carries
+! a "Failsafe" wall template (trigger adblockerDisabled) and retries other hosts, so host blocks fall back to it.
+! __apNoHold is URI-encoded now and _aQS0 is not in this script, so the uBO and nbcsports.com anchors miss it.
+! Why: the bootstrap is inline, so no request to block. Remove the script so Admiral never starts. Port of uBO
+! filters-general foxnews.com rmnt adblockerDisabled (not loaded by Ghostery), as a plain string. Live: Chrome 158, PL, 02.12.2026.
+foxnews.com##+js(rmnt, script, adblockerDisabled)
+
+! https://github.com/ghostery/broken-page-reports/issues/2771
+! www.9news.com
+! Found: Akamai Bot Manager. uBO privacy.txt blocks its sensor script (||9news.com/*?v=*-*-*-*-). With no sensor
+! data, Akamai answers article pages with its challenge page. The challenge loads the same script with &t=<id>,
+! which the same rule blocks, so the challenge never completes and the article stays blank.
+! Why: allow only the challenge variant (&t=); the plain sensor load stays blocked. Akamai is the site's bot
+! defence, not an ad or tracker vendor. Live: Firefox, US, 02.12.2026.
+! >>> url=https://www.9news.com/6BKaa3Jiw/Q87kjfK/ZQ/DDXaww7fw9/SGpMUAE/CQ/1uaV0LPHx5AQ?v=6cad0d59-8078-5dc2-6585-9c00236b17ca&t=48676463
+! ... source=https://www.9news.com/article/news/latest-news-ott/boulder-county-sheriff-womans-body-found-longmont/73-0bdea40d-cb5a-4309-a115-77e4153cb443
+! ... type=script
+@@||www.9news.com/*?v=*&t=$script,domain=9news.com
+
+
