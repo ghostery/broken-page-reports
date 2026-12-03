@@ -3356,4 +3356,23 @@ foxnews.com##+js(rmnt, script, adblockerDisabled)
 ! ... type=script
 @@||www.9news.com/*?v=*&t=$script,domain=9news.com
 
+! https://github.com/ghostery/broken-page-reports/issues/1510
+! www.peacocktv.com (Firefox)
+! Found: the video SDK now uses server-guided ad insertion (SGAI) on DASH. When ads are on, it rewrites the
+! origin master_cmaf.mpd to /intpsfvod/<origin path>/master_cmaf.psf; the response carries sgai.adsResponse
+! (FreeWheel), and the player plays the creatives from /mm/master.psf and /atp/. The /dai/pub/ rule never fires.
+! Why: /intpsfvod/ is added only when ads are on; without it the same .psf path is the plain origin stream.
+! Blocks the ad decision, not only the segments. No host anchor, the CDN rotates. Live: Firefox, US, 03.12.2026.
+! >>> url=https://g003-vod-us-cmaf-prd-cf.cdn.peacocktv.com/intpsfvod/pub/global/dvC/4Ez/GMO_00000000001471_01/kfs_gsp/PCK_1786924968485_c9cf_01/mpeg_cenc/90ffbadb-e4dd-457b-84c3-e947d711033a/master_cmaf.psf?psf_version=1&bookmark=false
+! ... source=https://www.peacocktv.com/watch/playback/vod/_/04569a08-33e0-3835-9a21-76af2e31fa69
+! ... type=xhr
+/intpsfvod/$domain=peacocktv.com
+
+! https://github.com/ghostery/broken-page-reports/issues/2773
+! www.twitch.tv (Safari)
+! Found: same stitched ads; Safari has no $replace, and the IVS player fetches playlists in a Web Worker, which page
+! scriptlets cannot reach (its main-thread fallback runs only on an Internet Explorer user agent).
+! Why: the playback token decides if ads are stitched; ask for it as the "popout" player instead of "site" (the
+! request body is built with JSON.stringify, in the page). Live: Safari, PL, 03.12.2026.
+www.twitch.tv##+js(trusted-replace-outbound-text, JSON.stringify, "playerType":"site", "playerType":"popout")
 
