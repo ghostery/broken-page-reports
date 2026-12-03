@@ -3376,3 +3376,10 @@ foxnews.com##+js(rmnt, script, adblockerDisabled)
 ! request body is built with JSON.stringify, in the page). Live: Safari, PL, 03.12.2026.
 www.twitch.tv##+js(trusted-replace-outbound-text, JSON.stringify, "playerType":"site", "playerType":"popout")
 
+! https://github.com/ghostery/broken-page-reports/issues/2775
+! (regression from https://github.com/easylist/easylist/issues/26353)
+! With the script blocked the page enters an endless redirect loop.
+! >>> url=https://character.ai/scripts/googlefc-config.js
+! ... source=https://character.ai/
+! ... type=script
+@@||character.ai/scripts/googlefc-config.js
