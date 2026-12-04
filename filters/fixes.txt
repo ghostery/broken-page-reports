@@ -3374,7 +3374,7 @@ foxnews.com##+js(rmnt, script, adblockerDisabled)
 ! scriptlets cannot reach (its main-thread fallback runs only on an Internet Explorer user agent).
 ! Why: the playback token decides if ads are stitched; ask for it as the "popout" player instead of "site" (the
 ! request body is built with JSON.stringify, in the page). Live: Safari, PL, 03.12.2026.
-www.twitch.tv##+js(trusted-replace-outbound-text, JSON.stringify, "playerType":"site", "playerType":"popout")
+www.twitch.tv#@#+js(trusted-replace-outbound-text, JSON.stringify, "playerType":"site", "playerType":"popout")
 
 ! https://github.com/ghostery/broken-page-reports/issues/2775
 ! (regression from https://github.com/easylist/easylist/issues/26353)
