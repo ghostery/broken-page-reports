@@ -3368,14 +3368,6 @@ foxnews.com##+js(rmnt, script, adblockerDisabled)
 ! ... type=xhr
 /intpsfvod/$domain=peacocktv.com
 
-! https://github.com/ghostery/broken-page-reports/issues/2773
-! www.twitch.tv (Safari)
-! Found: same stitched ads; Safari has no $replace, and the IVS player fetches playlists in a Web Worker, which page
-! scriptlets cannot reach (its main-thread fallback runs only on an Internet Explorer user agent).
-! Why: the playback token decides if ads are stitched; ask for it as the "popout" player instead of "site" (the
-! request body is built with JSON.stringify, in the page). Live: Safari, PL, 03.12.2026.
-www.twitch.tv#@#+js(trusted-replace-outbound-text, JSON.stringify, "playerType":"site", "playerType":"popout")
-
 ! https://github.com/ghostery/broken-page-reports/issues/2775
 ! (regression from https://github.com/easylist/easylist/issues/26353)
 ! With the script blocked the page enters an endless redirect loop.
