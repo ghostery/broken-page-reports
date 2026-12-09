@@ -3007,8 +3007,8 @@ fandom.com##+js(trusted-prevent-fetch, /\/script\/[^/]+\.fandom\.com\.js/, windo
 ! Why: answer that fetch with the "loaded, not detected" body fixes.txt (q0226v0) uses for the same vendor on
 ! stylebyemilyhenderson.com, dadcooksdinner.com, indianhealthyrecipes.com. Live: Chrome 155, US + EU, 26.10.2026,
 ! several sub-pages.
-britneybreaksbread.com,rpgbot.net,cornercoffeestore.com,amandacooksandstyles.com,sunkissedkitchen.com##+js(trusted-prevent-fetch, /html-load\.com\/script\//, window.adshield=window.adshield||{};window.adshield.loaded=true;window.adshield.isAdBlockerDetected=false;postMessage("r_"+document.currentScript.getAttribute("recovery")\,"*"))
-britneybreaksbread.com,rpgbot.net,cornercoffeestore.com,amandacooksandstyles.com,sunkissedkitchen.com##+js(trusted-prevent-fetch, /content-loader\.com\/script\//, window.adshield=window.adshield||{};window.adshield.loaded=true;window.adshield.isAdBlockerDetected=false;postMessage("r_"+document.currentScript.getAttribute("recovery")\,"*"))
+diaryofaquilter.com,britneybreaksbread.com,rpgbot.net,cornercoffeestore.com,amandacooksandstyles.com,sunkissedkitchen.com##+js(trusted-prevent-fetch, /html-load\.com\/script\//, window.adshield=window.adshield||{};window.adshield.loaded=true;window.adshield.isAdBlockerDetected=false;postMessage("r_"+document.currentScript.getAttribute("recovery")\,"*"))
+diaryofaquilter.com,britneybreaksbread.com,rpgbot.net,cornercoffeestore.com,amandacooksandstyles.com,sunkissedkitchen.com##+js(trusted-prevent-fetch, /content-loader\.com\/script\//, window.adshield=window.adshield||{};window.adshield.loaded=true;window.adshield.isAdBlockerDetected=false;postMessage("r_"+document.currentScript.getAttribute("recovery")\,"*"))
 
 ! Found: Slickstream (search panel, film strip) reserves empty space (min-height 350 px / 72 px) for widgets
 ! that never arrive: the stock lists block c.slickstream.com/app/<ver>/boot-loader.js.
@@ -3375,3 +3375,72 @@ foxnews.com##+js(rmnt, script, adblockerDisabled)
 ! ... source=https://character.ai/
 ! ... type=script
 @@||character.ai/scripts/googlefc-config.js
+
+! https://github.com/ghostery/broken-page-reports/issues/1871
+! www.nu.nl
+! Found: DPG Media privacy gate, consent.js from myprivacy-static.dpgmedia.net. It mounts the notice in a host div with
+! a random 16-letter id on each load (open shadow root), and drops untrusted clicks inside it (isTrusted check).
+! autoconsent's dpgmedia-nl rule looks for #pg-dom-shadow-host and never matches; a scripted click is also refused.
+! Why: block the CMP script itself. It alone draws the notice and makes the page inert and unscrollable; the article
+! HTML is server-rendered. Consent-gated features stay off, the same as a reject. Live: Edge 158, PL, 09.12.2026.
+! >>> url=https://myprivacy-static.dpgmedia.net/consent.js
+! ... source=https://www.nu.nl/
+! ... type=script
+||myprivacy-static.dpgmedia.net/consent.js$script,domain=nu.nl
+! Found (second run): a fresh visit gets a server 302 from www.nu.nl/ to the full-page wall on myprivacy.dpgmedia.nl,
+! so the block above never applies. The wall runs the same consent.js: random host id, untrusted clicks dropped.
+! uBO's click rule for this host keys on a [id^="pg-"] host and fails.
+! Why: blocking the script there leaves a dead wall with no way back to the site. Remove the isTrusted click guard,
+! then click Configure and Reject in its open shadow root. Live: Edge 158, PL, 09.12.2026.
+myprivacy.dpgmedia.nl##+js(aeld, click, isTrusted)
+myprivacy.dpgmedia.nl##+js(trusted-click-element, body > div.container + div[id] >>> #pg-configure-btn\, body > div.container + div[id] >>> #pg-reject-btn)
+! Found (residue): DPG's own ad stack on advertising-cdn.dpgmedia.cloud. prebid.js and ootag are blocked and no
+! auction or creative request fires, but advert-xandr.js, the header-bidding config and the native renderer still load.
+! Why: port of AdGuard Base (not loaded by Ghostery), scoped. Every host path here is ad code. Live: Edge 158, PL, 09.12.2026.
+! >>> url=https://advertising-cdn.dpgmedia.cloud/web-advertising/19/4/0/advert-xandr.js
+! ... source=https://www.nu.nl/
+! ... type=script
+||advertising-cdn.dpgmedia.cloud^$domain=nu.nl
+! Why: the empty slots are server-rendered BannerBlock wrappers (aside.banner > .banner__slot), reserved space with
+! no ad. Each one holds only the slot. Live: Edge 158, PL, 09.12.2026 (homepage and an article).
+nu.nl##.block-wrapper[data-block="BannerBlock"]
+
+! https://github.com/ghostery/broken-page-reports/issues/1453
+! www.cbsnews.com
+! Found: Admiral anti-adblock. An inline head script (loadAdmiralScript, run after OneTrust targeting consent) loads
+! the rotating loaders (bikeparade.net, landsizes.com) and carries a "Failsafe" wall template (trigger adblockerDisabled).
+! Loader probes are blocked by stock lists, and the "Enable Ads to Continue" wall still shows.
+! Why: the bootstrap is inline, so no request to block; host blocks fall back to the built-in wall. Remove the script so
+! Admiral never starts. Port of uBO's Admiral rmnt (filters-general, lists cbsnews.com, not loaded by Ghostery), cut to
+! its _aQS0 storage-key branch, as a plain string (same as nbcsports.com). Live: Edge 158, PL, 09.12.2026.
+cbsnews.com##+js(rmnt, script, _aQS0)
+
+! https://github.com/ghostery/broken-page-reports/issues/1428
+! www.gutefrage.net
+! Found: AdShield bootstrap in the page head (<script async data-sdk="wp-ls/di-…" nowprocket
+! src="https://curl.springinure.com/boot/7bac9903.js">, 302 to stg.curl…). It fetches /script/<site>.js and relays
+! GPT, Prebid and AdSense through *.stg.curl.springinure.com/media/ (fykffqwzlc* ids); direct ad requests are blocked.
+! Why: block the bootstrap, not the relay. One folder (/boot/), so the dictionary.cambridge.org 3-folder regex misses.
+! Regex on the shape follows host rotation. uBO's gutefrage rules (old whykindlyoofword.com host, HTML filters) are in
+! filters-general, not loaded by Ghostery. Live: Chrome 158, PL, 09.12.2026 (no ads, slots left empty).
+! >>> url=https://curl.springinure.com/boot/7bac9903.js
+! ... source=https://www.gutefrage.net/frage/was-fressen-schildkroeten-am-liebsten-2
+! ... type=script
+/^https:\/\/[a-z]+\.[a-z]+\.[a-z]+\/boot\/[0-9a-f]+\.js$/$script,3p,domain=gutefrage.net
+! Why: with the bootstrap blocked, GPT and APS are surrogated and Prebid and the QADY outstream are blocked. The
+! site's own ad tag still renders its reserved slots as empty plates (div.Ad, role=region, aria-label "Werbung (<slot>)").
+! Hide them by that label. The sticky-sidebar layout (DisplacedStickyAd) holds content, left alone.
+! Live: Chrome 158, PL, 09.12.2026 (no leftovers).
+gutefrage.net##.Ad[role="region"][aria-label^="Werbung"]
+
+! https://github.com/ghostery/broken-page-reports/issues/1427
+! m.demotywatory.pl
+! Found: the site's own ad bundle /res/assets/msprebid-revision<hash>.js (async, first party) loads. It defines the
+! GAM slots, starts Prebid and prepends the "Reklama" label to #top_rect and #bottom_rect. GPT and AdSense are
+! redirected to surrogates and every bidder is blocked, so only the labels over empty slots show.
+! Why: block the bundle, not hide the label: it is ad code only and still fires the auction calls. Port of AdGuard
+! Polish (not loaded by Ghostery), scoped to this site. Live: Chrome 158, PL, 09.12.2026.
+! >>> url=https://m.demotywatory.pl/res/assets/msprebid-revisiona6be21125b72ac4b9985bb71417cd101.js
+! ... source=https://m.demotywatory.pl/5300459
+! ... type=script
+/res/*/*prebid-revision*.js$script,domain=demotywatory.pl
