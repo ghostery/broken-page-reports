@@ -3414,3 +3414,33 @@ nu.nl##.block-wrapper[data-block="BannerBlock"]
 ! Admiral never starts. Port of uBO's Admiral rmnt (filters-general, lists cbsnews.com, not loaded by Ghostery), cut to
 ! its _aQS0 storage-key branch, as a plain string (same as nbcsports.com). Live: Edge 158, PL, 09.12.2026.
 cbsnews.com##+js(rmnt, script, _aQS0)
+
+! https://github.com/ghostery/broken-page-reports/issues/1428
+! www.gutefrage.net
+! Found: AdShield bootstrap in the page head (<script async data-sdk="wp-ls/di-…" nowprocket
+! src="https://curl.springinure.com/boot/7bac9903.js">, 302 to stg.curl…). It fetches /script/<site>.js and relays
+! GPT, Prebid and AdSense through *.stg.curl.springinure.com/media/ (fykffqwzlc* ids); direct ad requests are blocked.
+! Why: block the bootstrap, not the relay. One folder (/boot/), so the dictionary.cambridge.org 3-folder regex misses.
+! Regex on the shape follows host rotation. uBO's gutefrage rules (old whykindlyoofword.com host, HTML filters) are in
+! filters-general, not loaded by Ghostery. Live: Chrome 158, PL, 09.12.2026 (no ads, slots left empty).
+! >>> url=https://curl.springinure.com/boot/7bac9903.js
+! ... source=https://www.gutefrage.net/frage/was-fressen-schildkroeten-am-liebsten-2
+! ... type=script
+/^https:\/\/[a-z]+\.[a-z]+\.[a-z]+\/boot\/[0-9a-f]+\.js$/$script,3p,domain=gutefrage.net
+! Why: with the bootstrap blocked, GPT and APS are surrogated and Prebid and the QADY outstream are blocked. The
+! site's own ad tag still renders its reserved slots as empty plates (div.Ad, role=region, aria-label "Werbung (<slot>)").
+! Hide them by that label. The sticky-sidebar layout (DisplacedStickyAd) holds content, left alone.
+! Live: Chrome 158, PL, 09.12.2026 (no leftovers).
+gutefrage.net##.Ad[role="region"][aria-label^="Werbung"]
+
+! https://github.com/ghostery/broken-page-reports/issues/1427
+! m.demotywatory.pl
+! Found: the site's own ad bundle /res/assets/msprebid-revision<hash>.js (async, first party) loads. It defines the
+! GAM slots, starts Prebid and prepends the "Reklama" label to #top_rect and #bottom_rect. GPT and AdSense are
+! redirected to surrogates and every bidder is blocked, so only the labels over empty slots show.
+! Why: block the bundle, not hide the label: it is ad code only and still fires the auction calls. Port of AdGuard
+! Polish (not loaded by Ghostery), scoped to this site. Live: Chrome 158, PL, 09.12.2026.
+! >>> url=https://m.demotywatory.pl/res/assets/msprebid-revisiona6be21125b72ac4b9985bb71417cd101.js
+! ... source=https://m.demotywatory.pl/5300459
+! ... type=script
+/res/*/*prebid-revision*.js$script,domain=demotywatory.pl
