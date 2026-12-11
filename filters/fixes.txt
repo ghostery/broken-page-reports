@@ -3488,15 +3488,15 @@ euronews.com##+js(rmnt, script, /HTMLIFrameElement|JSON\[|_contentWindow/, exclu
 ||kaa.lt/csc/nxtraw.js$script,domain=kaa.lt|kaa.to
 ! >>> url=https://kaa.lt/300x250v1.html
 ! ... source=https://kaa.lt/
-! ... type=subdocument
-/300x250*.html|$subdocument,domain=kaa.lt|kaa.to
+! ... type=sub_frame
+||kaa.lt/300x250$subdocument,domain=kaa.lt|kaa.to
 ! >>> url=https://krussdomi.com/boom.html
 ! ... source=https://kaa.lt/
-! ... type=subdocument
+! ... type=sub_frame
 ||krussdomi.com/*boom.html$subdocument,domain=kaa.lt|kaa.to
 ! >>> url=https://jpegmafia.xyz/nati?s=home
 ! ... source=https://kaa.lt/
-! ... type=subdocument
+! ... type=sub_frame
 ||jpegmafia.xyz/nati$subdocument,domain=kaa.lt|kaa.to
 ! Residue: with the nati frame blocked, its native ad card stays in the title grid as a fake title with no
 ! poster and no link (.poster-frame-card; real titles are .v-card--link). uBO's .v-card > .poster-frame hide
