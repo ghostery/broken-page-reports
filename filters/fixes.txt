@@ -3444,3 +3444,90 @@ gutefrage.net##.Ad[role="region"][aria-label^="Werbung"]
 ! ... source=https://m.demotywatory.pl/5300459
 ! ... type=script
 /res/*/*prebid-revision*.js$script,domain=demotywatory.pl
+
+! https://github.com/ghostery/broken-page-reports/issues/1438
+! gr.euronews.com
+! Found: AdShield. A static tag in the page loads tomb.lovingplant.biz/<3 folders>/<name>-<hex>.js, which relays
+! GPT and AdSense through *.tomb.lovingplant.biz/region/ and renames the ad slots (ptowsjcefi* classes), so the
+! stock euronews.com .c-ad / [data-ad-name] hides miss: empty "Διαφήμιση" plates. An inline nowprocket script holds
+! the failover (html-load.com, fb.html-load.com, content-loader.com, fb.content-loader.com) and the
+! "Please allow ads" confirm / error-report modal.
+! Why: block the bootstrap by shape; folders carry digits, so the dictionary.cambridge.org regex misses. rmnt empties
+! the inline failover (uBO filters-general port, lists euronews.com, not loaded by Ghostery). Failover hosts blocked
+! (AdGuard Base port) in case the inline runs first. Live: Chrome 158, PL, 11.12.2026 (no ads, no leftovers).
+euronews.com##+js(rmnt, script, /HTMLIFrameElement|JSON\[|_contentWindow/, excludes, self.__next)
+! >>> url=https://tomb.lovingplant.biz/mz2qg/kk7pw/wr7/E7-0X-b024fb56.js
+! ... source=https://gr.euronews.com/2025/06/02/i-analena-mperbok-exelegi-proedros-tis-genikis-sineleyseis-toy-oie
+! ... type=script
+/^https:\/\/[a-z]+\.[a-z]+\.[a-z]+\/[a-z0-9]+\/[a-z0-9]+\/[a-z0-9]+\/[-_a-zA-Z0-9]+-[0-9a-f]+\.js$/$script,3p,match-case,domain=euronews.com
+! >>> url=https://html-load.com/mz2qg/kk7pw/wr7/E7-0X-b024fb56.js
+! ... source=https://gr.euronews.com/2025/06/02/i-analena-mperbok-exelegi-proedros-tis-genikis-sineleyseis-toy-oie
+! ... type=script
+||html-load.com^$domain=euronews.com
+! >>> url=https://content-loader.com/mz2qg/kk7pw/wr7/E7-0X-b024fb56.js
+! ... source=https://gr.euronews.com/2025/06/02/i-analena-mperbok-exelegi-proedros-tis-genikis-sineleyseis-toy-oie
+! ... type=script
+||content-loader.com^$domain=euronews.com
+
+! https://github.com/ghostery/broken-page-reports/issues/1542
+! kaa.lt (kaa.to redirects here)
+! Found: popup. A head script /_nuxt/30d12ic.js?v=3.7 (not a Nuxt chunk: only one with a query) adds a capture
+! click listener on document; the first click opens ggadult.com (attemptPopup, window.open _blank). A second head
+! script /csc/nxtraw.js (obfuscated) loads the exacdn popunder. Banners: a first-party frame /300x250v1.html fetches
+! ads.kaa.lt/content/stream-v2; Vue cards and slots frame jpegmafia.xyz/nati and krussdomi.com/boom.html, kboom.html.
+! Why: uBO filters-2026 kaa.lt scriptlets are loaded but the popup still fired; its $replace on the script is
+! unusable in Chrome. Block the scripts and ad frames instead (AdGuard Base port, scoped). krussdomi.com also
+! hosts the video player: block only the boom pages. Live: Chrome 158, PL, 11.12.2026 (popup and overlay gone).
+! >>> url=https://kaa.lt/_nuxt/30d12ic.js?v=3.7
+! ... source=https://kaa.lt/
+! ... type=script
+/_nuxt/*.js?$script,domain=kaa.lt|kaa.to
+! >>> url=https://kaa.lt/csc/nxtraw.js?v=7.12.0
+! ... source=https://kaa.lt/
+! ... type=script
+||kaa.lt/csc/nxtraw.js$script,domain=kaa.lt|kaa.to
+! >>> url=https://kaa.lt/300x250v1.html
+! ... source=https://kaa.lt/
+! ... type=sub_frame
+||kaa.lt/300x250$subdocument,domain=kaa.lt|kaa.to
+! >>> url=https://krussdomi.com/boom.html
+! ... source=https://kaa.lt/
+! ... type=sub_frame
+||krussdomi.com/*boom.html$subdocument,domain=kaa.lt|kaa.to
+! >>> url=https://jpegmafia.xyz/nati?s=home
+! ... source=https://kaa.lt/
+! ... type=sub_frame
+||jpegmafia.xyz/nati$subdocument,domain=kaa.lt|kaa.to
+! Residue: with the nati frame blocked, its native ad card stays in the title grid as a fake title with no
+! poster and no link (.poster-frame-card; real titles are .v-card--link). uBO's .v-card > .poster-frame hide
+! no longer matches. AdGuard Base port, without its .row anchor. Hides only. Live: Chrome 158, PL, 11.12.2026.
+kaa.lt,kaa.to##div[class^="col-"]:has(> div.show-item > div.poster-frame-card)
+
+! https://github.com/ghostery/broken-page-reports/issues/1464
+! puzzles.independent.co.uk
+! Found: Arkadium arena. Stock lists block display-ads.js and video-ads.js. The site config (__INITIAL_STATE__)
+! has ads.isAdBlockerEnabled: true; after the failed video-ads.js load, the game area shows "We noticed that
+! you are using an ad blocker" instead of the game. Empty "Advertisement" plates stay on the pages.
+! Why: turn off the site's own detection flag, so the ad scripts stay blocked (uBO filters-general port, lists
+! this site; it did not apply in Ghostery). Plates hidden on their named container. Live: Chrome, PL, 11.12.2026.
+puzzles.independent.co.uk##+js(set, __INITIAL_STATE__.config.theme.ads.isAdBlockerEnabled, false)
+puzzles.independent.co.uk##[class^="DisplayAd__container"]
+
+! https://github.com/ghostery/broken-page-reports/issues/1584
+! walkingclub.org.uk
+! Found: walk map pages. The server HTML gives the map canvas #MAP_CANVAS the classes "ad_div sponsor-box".
+! EasyList generic ##.sponsor-box hides it; Leaflet gets a 0x0 SVG and leaflet-textpath throws
+! "RangeError: Invalid array length", so the route is not drawn.
+! Why: EasyList already excepts .ad_div on walkingclub.org.uk, but .sponsor-box only on maps.walkingclub.org.uk;
+! the map now lives on www. No ad uses the class on this site. Live: Chrome, PL, 2026-12-11.
+walkingclub.org.uk#@#.sponsor-box
+
+! https://github.com/ghostery/broken-page-reports/issues/1451
+! www.thegamer.com
+! Found: reported as content not loading. Article, images and videos load; the only blocked first-party calls are
+! the adblock wall (/fetch/next/mural/, uBO filters-2024) and trackers. Mediavine (allowed for autoconsent) wraps
+! each in-content slot in an .mv-ad-box with a fixed 250px height; GPT is a surrogate, so up to 11 slots stay blank.
+! Why: the ad requests are already stopped, so only the reserved space is left. Hide the named Mediavine box.
+! Live: Chrome 158, PL, 11.12.2026.
+thegamer.com##.mv-ad-box
+
