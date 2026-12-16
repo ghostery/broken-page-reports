@@ -3531,3 +3531,120 @@ walkingclub.org.uk#@#.sponsor-box
 ! Live: Chrome 158, PL, 11.12.2026.
 thegamer.com##.mv-ad-box
 
+! https://github.com/ghostery/broken-page-reports/issues/1624
+! y8.com (fr.y8.com)  Live: confirmed working, 14.12.2026.
+! Found: the game waits for "CompletedAD" from the preroll frame in #request-play-game-ad. uBO's
+! y8.com###request-play-game-ad:remove() works only before the site's deferred scripts run. Ghostery applies
+! :remove() up to 1 s late: the site already waits, the frame is gone, the game stays hidden.
+! Why: without the id at parse time the site sees no preroll and starts the game itself. An exception for the uBO
+! rule is not enough: the adsbygoogle.js surrogate never calls adBreakDone. The frame block alone stalls too.
+y8.com##+js(ra, id, #request-play-game-ad, asap stay)
+! The preroll frame itself (AdGuard Base rule, ported), then its empty box, which would cover the game.
+! >>> url=https://fr.y8.com/games/prerolls/spades_2
+! ... source=https://fr.y8.com/games/spades_2
+! ... type=sub_frame
+||y8.com/games/prerolls/$subdocument,domain=y8.com
+y8.com##.item-area > div:has(> iframe[src*="/games/prerolls/"])
+
+! https://github.com/ghostery/broken-page-reports/issues/1691
+! poczta.wp.pl  Live: confirmed working 14.12.2026, all five rules (captures: Chrome, PL).
+! Found: WP's own ad library (WPJSlib "mail-lite", script#wpjslib6) is served from the mail host under an encoded
+! path. It fetches the ad decision from the same host and draws the top banner (Allegro).
+! Why: ad calls use encoded first-party paths, so the library is the target. "bC1saXRl" is base64 for "l-lite",
+! the readable start of its path. The mail app only queues calls to it (window.WP) and has a fallback without it.
+! >>> url=https://poczta.wp.pl/bC1saXRlTSJQERdrfRdANxNJQzsiBD0wRRdDdHAz
+! ... source=https://poczta.wp.pl/w/mails
+! ... type=script
+||poczta.wp.pl/bC1saXRl$script,domain=poczta.wp.pl
+! Residue: the app itself draws the slots. Banner boxes (AdGuard Polish port), fake "Reklama" mail rows (same
+! source, moved up to the row), and the right column, which holds only ads (uBO port, moved up one level).
+poczta.wp.pl##div[data-placeholder-div="div"]
+poczta.wp.pl##div[aria-hidden="true"]:has(> div[class*="image_adInfo_adContent_close"])
+poczta.wp.pl##.print-hide-tactic_removed:has(> .d_flex.flex-d_column.h_full.pos_relative)
+! Layout, live 14.12.2026. Found: on scroll the mail rows (z-index 100) paint over the sticky list header (z-index 22).
+! Why: keeps the row layers inside the mail list, so the header stays on top. Changes no request, hides nothing.
+poczta.wp.pl##div[data-listing="true"]:style(isolation: isolate !important)
+
+! https://github.com/ghostery/broken-page-reports/issues/1712
+! simpcity.cr  Live: confirmed by Dimi, 2026-12-14 (browser not stated).
+! Found: Clickadu. Its popunder tag (adv.clickadu.io/on.js) is blocked, but the tag's onerror calls an inline script
+! that computes a rotating host (qkuodcarb.in) and loads the popunder from there. The turbo.cr video embeds load it too.
+! Why: the host rotates, so a host block does not last. Aborting the inline script removes the failover (uBO "Clickadu
+! reinjection" port, lists both sites; it did not take effect in Ghostery).
+simpcity.cr,turbo.cr##+js(acs, WebAssembly, atob)
+! The two banners come straight from clickadu.tech, which the stock lists miss (they have .com, .io, .net).
+! >>> url=https://adv1.clickadu.tech/bn.js
+! ... source=https://simpcity.cr/
+! ... type=script
+||clickadu.tech^$domain=simpcity.cr|turbo.cr
+! The site's own ad links: menu entries and fake forum rows that redirect to ad pages (uBO port). No request to block
+! before the click.
+simpcity.cr##.nav-bonga, .nav-dfake, .nav-faze, .nav-tpd
+simpcity.cr##.node--link
+
+! https://github.com/ghostery/broken-page-reports/issues/1768
+! actu.orange.fr  Live: confirmed working by Dimi, 15.12.2026.
+! Found: EasyPrivacy "/o_tealium.js" blocks Orange's Tealium loader, so the Didomi CMP never loads. The article
+! script waits for its "consentEvent" to swap the lead image for the top video. The event never fires: the lead
+! image stays dark (media-filter-brightness, bg-dark) and the video box stays hidden.
+! Why: an exception would load Tealium, a tracker, and with it Didomi, a second consent prompt (Gimii) and the
+! pre-roll. The player itself starts without consent, its ad calls blocked: show its box, hide the lead image it
+! replaces. Tracker stays blocked. uBO's rule (filters-general) removes the video instead.
+actu.orange.fr##+js(rc, d-none, .media-top-article-video)
+actu.orange.fr##.media-top-article-video + .media-main-image
+
+! https://github.com/ghostery/broken-page-reports/issues/1791
+! www.aftenposten.no  Live: confirmed by Dimi, 15.12.2026 (browser not stated); merged hide below confirmed 16.12.2026.
+! Found: Sourcepoint on a first-party host (cmp.aftenposten.no). autoconsent-compatibility lets its wrapper load for
+! autoconsent, but the notice has a "log in" button (choice type 9). Autoconsent reads that as a paywall and stops.
+! Why: block only the message request the wrapper fetches. No message, no popup, no scroll lock. The wrapper and
+! its __tcfapi stay, so the exception stays intact. AdGuard (and uBO on finn.no) block the whole wrapper.
+! >>> url=https://cmp.aftenposten.no/wrapper/v2/messages?hasCsp=true&env=prod
+! ... source=https://www.aftenposten.no/
+! ... type=xmlhttprequest
+||cmp.aftenposten.no/wrapper/v2/messages$xhr,domain=aftenposten.no
+! Residue, confirmed live. Found: Schibsted's Advertory slots. The ad stack (adsdk.microsoft.com ast.js, ib.adnxs.com)
+! is blocked, but the top board keeps an empty 150px box. Its id ends in a random suffix per load (topboard-fqcfvu).
+! Why: the id rotates, so the class is the anchor. One rule for the whole advertory-aftenposten-* family: front and
+! article top boards, and the article board under the paywall teaser (#paywall_ad_board). Same shape as AdGuard's
+! bt.no##div[class^="advertory-"]; *= so it does not depend on class order.
+aftenposten.no##div[class*="advertory-aftenposten-"]
+
+! https://github.com/ghostery/broken-page-reports/issues/1722
+! www.bax-shop.nl  Live: confirmed by Dimi, 15.12.2026 (browser not stated).
+! Found: Cookiebot (uc.js + cc.js) draws the site's own banner template (#cookiebanner). Autoconsent did not answer it:
+! no consent was logged and the banner stayed open. fixes.txt allows cookiebot.com for autoconsent ($3p).
+! Why: same fix as azerty.nl / tfl.gov.uk / gowork.pl. The page runs no script that waits for Cookiebot; scripts are not
+! in auto-blocking mode. $important beats the global allow. Only the footer "cookie settings" link stops working.
+! >>> url=https://consent.cookiebot.com/uc.js
+! ... source=https://www.bax-shop.nl/usb-microfoons
+! ... type=script
+||cookiebot.com^$important,domain=bax-shop.nl
+
+! https://github.com/ghostery/broken-page-reports/issues/1726
+! www.ed.nl
+! Found: a fresh visit lands on DPG Media's full-page privacy wall on myprivacy.dpgmedia.nl (same wall as nu.nl).
+! The fixes.txt click rule anchors the notice host as "div.container + div[id]". Here the __tcfapiLocator iframe
+! sits between the container and the host, so the selector never matches and no button is clicked.
+! Why: same scriptlets as fixes.txt, with "~" (any later sibling) in place of "+". Covers both sibling orders.
+! Live: Chrome 159, PL, 15.12.2026. In a manual browser the wall is declined and the site loads. Only in a fresh lab
+! profile does the first load keep the wall (no scriptlet ran); a reload clears it. Cause not confirmed.
+myprivacy.dpgmedia.nl##+js(aeld, click, isTrusted)
+myprivacy.dpgmedia.nl##+js(trusted-click-element, body > div.container ~ div[id] >>> #pg-configure-btn\, body > div.container ~ div[id] >>> #pg-reject-btn)
+! Found (third run): the wall answered 303 straight back to ed.nl. consent.js then drew the notice in-page on
+! www.ed.nl (random host id, page inert), as on nu.nl.
+! Why: same block as nu.nl. consent.js alone draws the notice and locks the page; the article is server-rendered.
+! Live: Chrome 159, PL, 15.12.2026 (consent.js blocked on ed.nl, no notice).
+! >>> url=https://myprivacy-static.dpgmedia.net/consent.js
+! ... source=https://www.ed.nl/
+! ... type=script
+||myprivacy-static.dpgmedia.net/consent.js$script,domain=ed.nl
+! Found (video): the DPG player (videoplayer.dpgmedia.net) loads ima3.js, which Ghostery replaces with its google-ima
+! surrogate. No ad request follows, yet the player shows "Adv" over a white box, with the article video's own length
+! (00:36): an ad break that never ends.
+! Why: an empty script in place of the surrogate, so the player sees no IMA and plays the video (AdGuard does the same
+! on bloomberg.com, yallo.tv and Polish sites). IMA still never loads. Live: Chrome 159, PL, 15.12.2026.
+! >>> url=https://imasdk.googleapis.com/js/sdkloader/ima3.js
+! ... source=https://www.ed.nl/
+! ... type=script
+||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=noopjs,important,domain=ed.nl
