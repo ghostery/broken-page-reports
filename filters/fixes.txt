@@ -3648,3 +3648,101 @@ myprivacy.dpgmedia.nl##+js(trusted-click-element, body > div.container ~ div[id]
 ! ... source=https://www.ed.nl/
 ! ... type=script
 ||imasdk.googleapis.com/js/sdkloader/ima3.js$script,redirect=noopjs,important,domain=ed.nl
+
+! https://github.com/ghostery/broken-page-reports/issues/2257
+! pl.pinterest.com
+! Found: promoted pins are first-party. Home feed ads come server-rendered in the page HTML, their ad fields
+! packed under a per-load key; pin-page ads come in the RelatedModulesResource XHR with "is_promoted":true.
+! Why: no network block, the feed, page and pinimg CDN also serve organic pins. Pin-page ads are removed from
+! the XHR before render. Home feed ads are only hidden: their impression is still logged. Ad pins carry an
+! encrypted id starting with "A"; organic pin ids are numeric. Live: PL, 17.12.2026, longer session.
+pinterest.com##+js(json-edit-xhr-response, .resource_response.data.*[?.is_promoted==true], propsToMatch, /RelatedModulesResource/)
+pinterest.com##div[role="listitem"][data-grid-item="true"]:has(div[data-test-id="pin"][data-test-pin-id^="A"])
+
+! https://github.com/ghostery/broken-page-reports/issues/1830
+! www.bax-shop.fr  Live: confirmed by Dimi, 17.12.2026 (browser not stated).
+! Found: Cookiebot (uc.js + cc.js) draws the site's own banner template (#cookiebanner). Autoconsent did not answer it:
+! no consent was logged and the banner stayed open. Same shop and setup as bax-shop.nl.
+! Why: same fix as bax-shop.nl / azerty.nl / gowork.pl. Site code calls Cookiebot only in callbacks and the footer link;
+! no auto-blocking. $important beats the global allow. The cookies.txt hide leaves Cookiebot loading.
+! >>> url=https://consent.cookiebot.com/uc.js
+! ... source=https://www.bax-shop.fr/reduction
+! ... type=script
+||cookiebot.com^$important,domain=bax-shop.fr
+
+! https://github.com/ghostery/broken-page-reports/issues/1872
+! www.manchestereveningnews.co.uk
+! Found: Reach PLC site. An inline AdShield bootstrap ("nowprocket") in the page head loads html-load.com/app.js,
+! which relays the InMobi CMP (qc-cmp2), GPT, Prebid and AdSense through *.stg.html-load.com.
+! Why: uBO filters-general Reach PLC pair (rmnt lists this site, express.co.uk carries the block) ported, scoped.
+! The bootstrap is inline, so the block alone leaves its failover; rmnt removes it. excludes keeps the Next.js payload.
+manchestereveningnews.co.uk##+js(rmnt, script, nowprocket, excludes, self.__next)
+! >>> url=https://html-load.com/app.js
+! ... source=https://www.manchestereveningnews.co.uk/
+! ... type=script
+||html-load.com^$script,xhr,domain=manchestereveningnews.co.uk
+! Found: with the relay gone, InMobi CMP (cmp.inmobi.com, qc-cmp2) loads direct and stays open. It is consent-or-pay:
+! its only reject is "REJECT ALL AND PAY", so autoconsent has no free reject to click.
+! Why: no CMP, no consent string; the site's vendor gate fails closed (no ads, no partner tags). Articles are
+! server-rendered. $important beats Ghostery's global cmp.inmobi.com allow. Live: Chrome 159, PL + DE, 17.12.2026.
+! >>> url=https://cmp.inmobi.com/choice/JYWDqeLS64fbt/www.manchestereveningnews.co.uk/choice.js?tag_version=V3
+! ... source=https://www.manchestereveningnews.co.uk/
+! ... type=script
+||cmp.inmobi.com^$important,domain=manchestereveningnews.co.uk
+
+! https://github.com/ghostery/broken-page-reports/issues/1895
+! 24.hu  Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+! Found: Central Media's ad server (cts.24.hu) writes AdOcean and Criteo slots into .banner-container wrappers.
+! ado.js, Criteo, Caroda and the Grape Media placement are blocked, GPT is surrogated: every slot stays empty.
+! Why: residue. The site's own CSS forces the empty top and right010 wrappers open (280-620px, placeholder image)
+! with !important, so the rule hides the parent container, only where it holds an AdOcean slot.
+24.hu##.banner-container:has(> .banner-wrapper > .ce_adocean_ad_slot)
+
+! https://github.com/ghostery/broken-page-reports/issues/1897
+! aniworld.to  Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+! Found: the episode player is a VOE embed (voe.sx redirects to a rotating mirror, here allisonargueworker.com).
+! The embed HTML carries an inline obfuscated popunder that opens new tabs to Monetag-style smartlinks
+! (/4/, /5/, /7/, /10/<hash>?psid=); they land on dating and Clickadu offers. The same HTML loads the
+! feafree.org/14/<key> ad tag (interstitial; its creative host is already blocked, its beacons are not).
+! Why: the popunder is inline in the player's own document, so no request to block without killing the video.
+! uBO filters-general VOE scriptlets (not loaded by Ghostery) ported on uBO's mirror list: nowoif stops the
+! window.open, acs aborts the obfuscated inline scripts. The ad tag is a separate script: plain block.
+allisonargueworker.com,arianathankspecial.com,ashleyhardat.com,bryantenunder.com,caseyseemavoid.com,caseyimpactstation.com,charlessheimprove.com,charlestoughrace.com,christopheruntilpoint.com,claireguessthousand.com,derricknationtop.com,dianaavoidthey.com,ellenpoliticalfollow.com,ericeastweight.com,eugenemakedraw.com,garylargeavailable.com,heatherwholeinvolve.com,ianrequireadult.com,jamesbornmain.com,jamespatterncamera.com,jeanprofessorcentral.com,jefferycontrolmodel.com,jennifereconomicgive.com,jeremyparticipantanything.com,jessicachoosemake.com,jessicaclearout.com,jessicayeahcatch.com,jilliandescribecompany.com,johnbeyondnation.com,johnfullwonder.com,juliaeachsomeone.com,juliewomanwish.com,katherineschoolphone.com,kathyinformationwhether.com,kellywhatcould.com,lancewhosedifficult.com,lauradaydo.com,lindalastattack.com,loritrainingstate.com,marissasharecareer.com,maryspecialwatch.com,matthewhotelscience.com,megankiddifference.com,mikaylaarealike.com,nicolehappyoutside.com,pamelachangemission.com,rebeccacostthousand.com,rebeccapracticeloss.com,richardquestionbuilding.com,shanelocaldog.com,shannoncoldalready.com,stevenfamilyedge.com,susanexpectcare.com,teresapoliticallearn.com,timmaybealready.com,tracylocalschool.com,vickisaveworker.com,voe.sx,walterprettytheir.com##+js(nowoif)
+allisonargueworker.com,arianathankspecial.com,ashleyhardat.com,bryantenunder.com,caseyseemavoid.com,caseyimpactstation.com,charlessheimprove.com,charlestoughrace.com,christopheruntilpoint.com,claireguessthousand.com,derricknationtop.com,dianaavoidthey.com,ellenpoliticalfollow.com,ericeastweight.com,eugenemakedraw.com,garylargeavailable.com,heatherwholeinvolve.com,ianrequireadult.com,jamesbornmain.com,jamespatterncamera.com,jeanprofessorcentral.com,jefferycontrolmodel.com,jennifereconomicgive.com,jeremyparticipantanything.com,jessicachoosemake.com,jessicaclearout.com,jessicayeahcatch.com,jilliandescribecompany.com,johnbeyondnation.com,johnfullwonder.com,juliaeachsomeone.com,juliewomanwish.com,katherineschoolphone.com,kathyinformationwhether.com,kellywhatcould.com,lancewhosedifficult.com,lauradaydo.com,lindalastattack.com,loritrainingstate.com,marissasharecareer.com,maryspecialwatch.com,matthewhotelscience.com,megankiddifference.com,mikaylaarealike.com,nicolehappyoutside.com,pamelachangemission.com,rebeccacostthousand.com,rebeccapracticeloss.com,richardquestionbuilding.com,shanelocaldog.com,shannoncoldalready.com,stevenfamilyedge.com,susanexpectcare.com,teresapoliticallearn.com,timmaybealready.com,tracylocalschool.com,vickisaveworker.com,voe.sx,walterprettytheir.com##+js(acs, globalThis, break;case)
+allisonargueworker.com,arianathankspecial.com,ashleyhardat.com,bryantenunder.com,caseyseemavoid.com,caseyimpactstation.com,charlessheimprove.com,charlestoughrace.com,christopheruntilpoint.com,claireguessthousand.com,derricknationtop.com,dianaavoidthey.com,ellenpoliticalfollow.com,ericeastweight.com,eugenemakedraw.com,garylargeavailable.com,heatherwholeinvolve.com,ianrequireadult.com,jamesbornmain.com,jamespatterncamera.com,jeanprofessorcentral.com,jefferycontrolmodel.com,jennifereconomicgive.com,jeremyparticipantanything.com,jessicachoosemake.com,jessicaclearout.com,jessicayeahcatch.com,jilliandescribecompany.com,johnbeyondnation.com,johnfullwonder.com,juliaeachsomeone.com,juliewomanwish.com,katherineschoolphone.com,kathyinformationwhether.com,kellywhatcould.com,lancewhosedifficult.com,lauradaydo.com,lindalastattack.com,loritrainingstate.com,marissasharecareer.com,maryspecialwatch.com,matthewhotelscience.com,megankiddifference.com,mikaylaarealike.com,nicolehappyoutside.com,pamelachangemission.com,rebeccacostthousand.com,rebeccapracticeloss.com,richardquestionbuilding.com,shanelocaldog.com,shannoncoldalready.com,stevenfamilyedge.com,susanexpectcare.com,teresapoliticallearn.com,timmaybealready.com,tracylocalschool.com,vickisaveworker.com,voe.sx,walterprettytheir.com##+js(acs, WebAssembly, atob)
+! >>> url=https://feafree.org/14/0ed591400877d316744c6353cd338f08
+! ... source=https://allisonargueworker.com/e/bu9cphf5lp57
+! ... type=script
+||feafree.org^$domain=allisonargueworker.com|voe.sx|aniworld.to
+
+! https://github.com/ghostery/broken-page-reports/issues/1913
+! www.caradisiac.com  Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+! Found: EasyList Cookie ||privacy-center.org^$third-party blocks the Didomi loader. Dailymotion embeds play only
+! after the TagCommander container reads Didomi's vendor list; without Didomi the "Accepter les cookies DailyMotion"
+! overlay stays and its button throws (Didomi.openCurrentUserStatusTransaction is undefined).
+! Why: same as orange.fr / tf1.fr in cookies.txt and uBO's actu.fr / franceinfo.fr. Didomi scripts load, autoconsent
+! rejects. Alone it did not start the video (overlay stays after a reject); the scriptlet below does.
+! Didomi's api.privacy-center.org XHR events stay blocked ($script only).
+! >>> url=https://sdk.privacy-center.org/ceb797d3-a539-4bef-bdb4-3349fc676025/loader.js?target_type=notice&target=GMffhARK
+! ... source=https://www.caradisiac.com/renault-clio-6-contre-toyota-yaris-la-star-contre-l-outsider-le-match-en-statique-218153.htm
+! ... type=script
+@@||sdk.privacy-center.org^$script,domain=caradisiac.com
+! Found: with Didomi loaded and autoconsent's reject, the overlay stays by design. TagCommander starts the
+! Dailymotion player only when the string didomiState.didomiVendorsEnabled holds "dailymotio-fr3nwMrk".
+! Pins that string to the Dailymotion id alone, so the player starts. Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+! Trade-off: the site sees Dailymotion consent the user did not give. The TCF string Didomi sends still says reject,
+! and every other vendor reads as not enabled (no Facebook, AppNexus or Nexx360 tags).
+caradisiac.com##+js(trusted-set-constant, didomiState.didomiVendorsEnabled, json:"dailymotio-fr3nwMrk")
+! Found: residue. After the reject, TagCommander waits for the Gimii raiser (static.gimii.fr, blocked) before it
+! loads AppNexus, so no ad request fires.
+caradisiac.com##.containerPub
+caradisiac.com##.pubConteneur
+! In-article slots: #InRead keeps a 20px margin (margH), #LienTxtModele a fixed 35px height, and the native block
+! #native keeps a 235px .listArt min-height around its hidden NativeAd rows. Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+caradisiac.com###InRead
+caradisiac.com###LienTxtModele
+caradisiac.com###native
+
+! https://github.com/ghostery/broken-page-reports/issues/1901
+! www.e-sportshop.cz  Live: confirmed by Dimi, 21.12.2026 (browser not stated).
+e-sportshop.cz##+js(set-cookie, cookie-bar, 0)
